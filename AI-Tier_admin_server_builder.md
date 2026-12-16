@@ -13,7 +13,7 @@
     ↓
 [5단계] AI 모델 파일 스테이징
     ↓
-[6단계] 모든 파일을 물리적으로 고객사 환경에 전달
+[6단계] 모든 파일을 물리적으로 설치 대상 환경에 전달
     ↓
 [7단계] Air-gapped 환경에서 설치 실행
 ```
@@ -23,12 +23,12 @@
 ## 왜 "빌드 서버"가 하나 필요한가?
 
 ```
-고객사 환경 = 완전 Air-gapped (인터넷 불가)
+설치 대상 환경 = 완전 Air-gapped (인터넷 불가)
          ↓
 다운로드는 인터넷 되는 곳에서 미리 해야 함
          ↓
 빌드 서버 = 인터넷 되는 임시 EC2/VM 1대
-  (설치 끝나면 삭제 가능, 고객사 네트워크와 무관)
+  (설치 끝나면 삭제 가능, 설치 대상 네트워크와 무관)
 ```
 
 ---
@@ -48,7 +48,7 @@
 
 ## STEP 2: Admin 워크스테이션 도구 패키지 만들기
 
-Admin 서버(고객사에서 설치 스크립트를 실행할 서버) 자체도 인터넷이 안 되므로, 필요한 도구들을 미리 다운로드해서 패키지로 만듭니다.
+Admin 서버(설치 대상에서 설치 스크립트를 실행할 서버) 자체도 인터넷이 안 되므로, 필요한 도구들을 미리 다운로드해서 패키지로 만듭니다.
 
 ### 빌드 서버에서 실행
 
@@ -243,7 +243,7 @@ find . -name "*.safetensors" -o -name "*.bin" | \
 tar -czf /mnt/transfer/model-artifacts-bundle.tar.gz ./model_artifacts/
 ```
 
-> 📌 **참고:** 모델은 나중에 고객사 환경의 MinIO에 직접 업로드해야 하므로, MinIO 서버가 준비되면 그때 업로드해도 됩니다. (지금은 파일만 확보)
+> 📌 **참고:** 모델은 나중에 설치 대상 환경의 MinIO에 직접 업로드해야 하므로, MinIO 서버가 준비되면 그때 업로드해도 됩니다. (지금은 파일만 확보)
 
 ---
 
@@ -289,7 +289,7 @@ FINAL_PACKAGE/
 
 ---
 
-## STEP 7: 고객사 Air-gapped 환경으로 전달
+## STEP 7: 설치 대상 Air-gapped 환경으로 전달
 
 USB, 물리 매체, 또는 사내 SCP 등으로 전체 `FINAL_PACKAGE` 디렉토리를 전달합니다.
 
@@ -374,7 +374,7 @@ docker push ${REGISTRY_IP}:5000/ray/ray-head:build-953
 
 ```yaml
 images:
-  registry: "172.31.51.179:5000"
+  registry: "<ADMIN_IP>:5000"
   registryInsecure: true    # ★ 이 옵션 추가! 자동으로 v1/v2 감지 후 설정
 
   operator:
@@ -383,21 +383,21 @@ images:
     image: "docker.io/splunk/splunk:10.2-rhel9"
     operatorImage: "docker.io/splunk/splunk-operator:3.0.0"
   ray:
-    headImage: "172.31.51.179:5000/ray/ray-head:build-953"
-    workerImage: "172.31.51.179:5000/ray/ray-worker-gpu:build-953"
+    headImage: "<ADMIN_IP>:5000/ray/ray-head:build-953"
+    workerImage: "<ADMIN_IP>:5000/ray/ray-worker-gpu:build-953"
   weaviate:
     image: "docker.io/semitechnologies/weaviate:stable-v1.28-007846a"
   saia:
-    apiImage: "172.31.51.179:5000/saia/saia-api:build-v2-main-c3b489d"
-    apiV2Image: "172.31.51.179:5000/saia/saia-api-v2:build-v2-main-c3b489d"
-    dataLoaderImage: "172.31.51.179:5000/saia/saia-data-loader:build-v2-main-c3b489d"
+    apiImage: "<ADMIN_IP>:5000/saia/saia-api:build-v2-main-c3b489d"
+    apiV2Image: "<ADMIN_IP>:5000/saia/saia-api-v2:build-v2-main-c3b489d"
+    dataLoaderImage: "<ADMIN_IP>:5000/saia/saia-data-loader:build-v2-main-c3b489d"
 ```
 
 ```yaml
 cluster:
   name: ai-cluster
   airgap: true    # ★ Air-gap 모드 활성화
-  sshKeyPath: /root/.ssh/yoonki-key.pem
+  sshKeyPath: /root/.ssh/<SSH_KEY>.pem
   sshUser: ec2-user
 ```
 

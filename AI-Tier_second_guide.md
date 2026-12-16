@@ -178,8 +178,8 @@ sudo chmod +x /usr/local/bin/mc
 # MinIO systemd 서비스 등록
 sudo mkdir -p /etc/minio
 sudo tee /etc/minio/minio.env > /dev/null << 'EOF'
-MINIO_ROOT_USER=minioadmin
-MINIO_ROOT_PASSWORD=MinioPassword123!
+MINIO_ROOT_USER=<MINIO_ROOT_USER>
+MINIO_ROOT_PASSWORD=<MINIO_ROOT_PASSWORD>
 MINIO_VOLUMES=/data/minio
 MINIO_OPTS=--address :9000 --console-address :9001
 EOF
@@ -213,7 +213,7 @@ curl -s -o /dev/null -w "MinIO 상태: %{http_code}\n" \
 
 # MinIO 연결 설정
 mc alias set local http://localhost:9000 \
-  minioadmin MinioPassword123!
+  <MINIO_ROOT_USER> <MINIO_ROOT_PASSWORD>
 
 # 버킷 생성
 mc mb local/ai-platform-bucket
@@ -276,10 +276,10 @@ vi my-cluster.yaml
   objectStore:
     type: "minio"                                # aws | s3compat | minio | seaweedfs (external only for non-aws)
     bucket: "ai-platform-bucket-minio-us-east-2"
-    endpoint: "http://172.31.51.179:9000"              # CHANGE THIS: MinIO/SeaweedFS/S3 API endpoint
+    endpoint: "http://<ADMIN_IP>:9000"              # CHANGE THIS: MinIO/SeaweedFS/S3 API endpoint
     auth:
-      rootUser: "minioadmin"          # CHANGE THIS — AWS_ACCESS_KEY_ID (AKIA…) or MinIO root user
-      rootPassword: "MinioPassword123!"  # CHANGE THIS — AWS secret OR MinIO root password; NEVER commit real keys
+      rootUser: "<MINIO_ROOT_USER>"          # CHANGE THIS — AWS_ACCESS_KEY_ID (AKIA…) or MinIO root user
+      rootPassword: "<MINIO_ROOT_PASSWORD>"  # CHANGE THIS — AWS secret OR MinIO root password; NEVER commit real keys
 ```
 
 > AI 모델을 수동으로 다운로드하는 방법
@@ -314,7 +314,7 @@ docker run -d \
 >> Docker Registry HTTP 허용 설정
 ```bash
 # Admin 서버에서 실행
-REGISTRY_IP=172.31.51.179
+REGISTRY_IP=<ADMIN_IP>
 echo "Registry IP: ${REGISTRY_IP}"
 
 sudo tee /etc/docker/daemon.json > /dev/null <<EOF
@@ -347,7 +347,7 @@ wget https://download.splunk.com/products/ai_tier/beta/0.2/linux/Splunk_AI_Assis
 ### 컨테이너 이미지 Push
 
 ```bash
-REGISTRY_IP=172.31.51.179
+REGISTRY_IP=<ADMIN_IP>
 REGISTRY="${REGISTRY_IP}:5000"
 
 # /tmp의 tar 파일 로드 및 push
@@ -388,15 +388,15 @@ curl -s http://${REGISTRY}/v2/_catalog
 **k0s 설치 전에** 모든 클러스터 노드에 Registry HTTP 허용 설정을 합니다:
 
 ```bash
-SSH_KEY="/root/.ssh/yoonki-key.pem"
+SSH_KEY="/root/.ssh/<SSH_KEY>.pem"
 SSH_USER="ec2-user"
-REGISTRY_IP=172.31.51.179
+REGISTRY_IP=<ADMIN_IP>
 
 # 실제 노드 IP로 변경
-CONTROLLER="172.31.43.176"
-CPU_WORKER="172.31.39.105"
-GPU_WORKER_1="172.31.31.249"
-GPU_WORKER_2="172.31.23.195"
+CONTROLLER="<CONTROLLER_IP>"
+CPU_WORKER="<CPU_WORKER_IP>"
+GPU_WORKER_1="<GPU_WORKER_1_IP>"
+GPU_WORKER_2="<GPU_WORKER_2_IP>"
 ALL_NODES="${CONTROLLER} ${CPU_WORKER} ${GPU_WORKER_1} ${GPU_WORKER_2}"
 
 for NODE_IP in ${ALL_NODES}; do
@@ -454,7 +454,7 @@ done
 ```bash
 
 # Registry IP 확인
-REGISTRY_IP=172.31.51.179
+REGISTRY_IP=<ADMIN_IP>
 echo "Registry IP: ${REGISTRY_IP}"
 ```
 
@@ -464,7 +464,7 @@ echo "Registry IP: ${REGISTRY_IP}"
 cluster:
   name: ai-cluster
   region: ap-northeast-2
-  sshKeyPath: /root/.ssh/yoonki-key.pem
+  sshKeyPath: /root/.ssh/<SSH_KEY>.pem
   sshUser: ec2-user
 
 nodes:
@@ -473,11 +473,11 @@ nodes:
   gpuWorkers: 2
   existingIPs:
     controllers:
-      - 172.31.43.176      # Controller IP
+      - <CONTROLLER_IP>      # Controller IP
     workers:
-      - 172.31.39.105      # CPU Worker IP
-      - 172.31.31.249      # GPU Worker 1 IP
-      - 172.31.23.195      # GPU Worker 2 IP
+      - <CPU_WORKER_IP>      # CPU Worker IP
+      - <GPU_WORKER_1_IP>      # GPU Worker 1 IP
+      - <GPU_WORKER_2_IP>      # GPU Worker 2 IP
 
 storage:
   storageClass: "local-path"
@@ -491,27 +491,27 @@ storage:
   objectStore:
     type: "minio"
     bucket: "ai-platform-bucket"
-    endpoint: "http://172.31.51.179:9000"   # MinIO IP:9000
+    endpoint: "http://<ADMIN_IP>:9000"   # MinIO IP:9000
     auth:
-      rootUser: "minioadmin"
-      rootPassword: "MinioPassword123!"
+      rootUser: "<MINIO_ROOT_USER>"
+      rootPassword: "<MINIO_ROOT_PASSWORD>"
 
 images:
-  registry: "172.31.51.179:5000"            # Registry IP:5000
+  registry: "<ADMIN_IP>:5000"            # Registry IP:5000
   operator:
     image: "docker.io/splunk/splunk-ai-operator:0.2.0"
   splunk:
     image: "docker.io/splunk/splunk:10.2-rhel9"
     operatorImage: "docker.io/splunk/splunk-operator:3.0.0"
   ray:
-    headImage: "172.31.51.179:5000/ray/ray-head:build-953"
-    workerImage: "172.31.51.179:5000/ray/ray-worker-gpu:build-953"
+    headImage: "<ADMIN_IP>:5000/ray/ray-head:build-953"
+    workerImage: "<ADMIN_IP>:5000/ray/ray-worker-gpu:build-953"
   weaviate:
     image: "docker.io/semitechnologies/weaviate:stable-v1.28-007846a"
   saia:
-    apiImage: "172.31.51.179:5000/saia/saia-api:build-v2-main-c3b489d"
-    apiV2Image: "172.31.51.179:5000/saia/saia-api-v2:build-v2-main-c3b489d"
-    dataLoaderImage: "172.31.51.179:5000/saia/saia-data-loader:build-v2-main-c3b489d"
+    apiImage: "<ADMIN_IP>:5000/saia/saia-api:build-v2-main-c3b489d"
+    apiV2Image: "<ADMIN_IP>:5000/saia/saia-api-v2:build-v2-main-c3b489d"
+    dataLoaderImage: "<ADMIN_IP>:5000/saia/saia-data-loader:build-v2-main-c3b489d"
   fluentBit:
     image: "docker.io/fluent/fluent-bit:1.9.6"
   otelCollector:
@@ -610,14 +610,14 @@ tail -f splunk-ai-operator/tools/cluster_setup/logs/k0s-install-*.log
 
 ## K0S Cluster 상태 정보 확인 (Admin -> Controller)
 ```
-ssh -i /root/.ssh/yoonki-key.pem ec2-user@172.31.43.176 "sudo k0s kubectl get nodes -A"
-ssh -i /root/.ssh/yoonki-key.pem ec2-user@172.31.43.176 "sudo k0s kubectl get pods -A"
-ssh -i /root/.ssh/yoonki-key.pem ec2-user@172.31.43.176 "sudo k0s kubectl get pods -n ai-platform -w"
+ssh -i /root/.ssh/<SSH_KEY>.pem ec2-user@<CONTROLLER_IP> "sudo k0s kubectl get nodes -A"
+ssh -i /root/.ssh/<SSH_KEY>.pem ec2-user@<CONTROLLER_IP> "sudo k0s kubectl get pods -A"
+ssh -i /root/.ssh/<SSH_KEY>.pem ec2-user@<CONTROLLER_IP> "sudo k0s kubectl get pods -n ai-platform -w"
 ```
 
 ## AI-Tier 내부 Splunk로 접속하기 위해 route 적용
 ```
-ssh -i /Users/yoonki/Documents/ZZ_etc/yoonki-key.pem -L 18000:localhost:8000 ec2-user@54.180.149.137 \
+ssh -i <로컬 키 경로>/<SSH_KEY>.pem -L 18000:localhost:8000 ec2-user@<CONTROLLER_PUBLIC_IP> \
   "sudo k0s kubectl port-forward -n ai-platform svc/splunk-splunk-standalone-standalone-service 8000:8000 --address=0.0.0.0"
 ```
 
