@@ -98,7 +98,7 @@ elif [ $WITH_GLIBC = 1 ]; then
     run_dnf 'none' --disablerepo=soar-rpms upgrade "${GLIBC[@]}"
     NEED_REBOOT=1
 else
-    echo "주의: 현재 $(rpm -q glibc)에서는 SOAR 8.8.1이 실행되지 않습니다."
+    echo "주의: 현재 $(rpm -q glibc)에서는 SOAR가 실행되지 않습니다."
     echo "      서버 소유자의 승인을 받은 뒤 --with-glibc를 붙여 다시 실행하세요."
 fi
 
