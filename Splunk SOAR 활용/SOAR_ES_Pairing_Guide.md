@@ -11,7 +11,13 @@
 
 ---
 
-## 2. SOAR 인증서 (SOAR 서버)
+## 2. 인증서 만들기 (SOAR 서버)
+
+SOAR의 기본 인증서는 ES가 신뢰하지 않아 pairing이 실패합니다. 그래서 다음 순서로 신뢰를 설정합니다.
+
+1. SOAR 서버에서 CA와 SOAR 인증서를 만들어 적용합니다. (2장)
+2. CA 인증서 `soar-ca.pem`을 ES에 등록합니다. (3장)
+3. ES에서 SOAR로 접속해 확인한 뒤 pairing합니다. (3, 4장)
 
 중간에 계정을 바꾸지 말고 **한 root 셸에서** 끝까지 실행하세요. 사내 CA가 있으면 `soar.csr`을 보내 같은 SAN으로 발급받아도 됩니다.
 
@@ -42,15 +48,26 @@ su - phantom -c '/opt/phantom/bin/phsvc restart nginx'
 openssl s_client -connect localhost:8443 -CAfile soar-ca.pem </dev/null 2>/dev/null | grep "Verify return code"
 ```
 
-`soar-ca.pem`만 ES 서버의 `/tmp`로 복사합니다. **`soar-ca.key`는 내보내지 마세요.**
+ES 서버로 보낼 `soar-ca.pem`을 `/tmp`에 둡니다. **`soar-ca.key`는 내보내지 마세요.**
+
+```bash
+install -m 644 soar-ca.pem /tmp/soar-ca.pem
+```
+
+내 PC(Mac)를 거쳐 ES 서버의 `/tmp`로 복사합니다. 폐쇄망에서는 사내에서 허용된 방법으로 복사하세요.
+
+```bash
+scp -i ~/.ssh/<키파일>.pem ec2-user@<SOAR 공인 IP>:/tmp/soar-ca.pem .
+scp -i ~/.ssh/<키파일>.pem soar-ca.pem ec2-user@<ES 공인 IP>:/tmp/
+```
 
 ---
 
-## 3. ES 준비 (ES 서버)
+## 3. ES가 SOAR를 신뢰하도록 설정 (ES 서버)
 
-**권한:** **Settings > Roles**에서 `ess_analyst`, `ess_user`, `mc_admin`에 `soar_user`를 추가합니다. pairing할 관리자에게는 `admin_all_objects`, `es_soar_settings_admin`, `soar_user`가 모두 필요합니다.
+**3-1. 권한:** **Settings > Roles**에서 `ess_analyst`, `ess_user`, `mc_admin`에 `soar_user`를 추가합니다. pairing할 관리자에게는 `admin_all_objects`, `es_soar_settings_admin`, `soar_user`가 모두 필요합니다.
 
-**CA 등록 (ES 8.5~8.7만):** ES 8.8 이상은 pairing 화면에서 올립니다. 서치 헤드 클러스터는 Deployer로 배포하세요.
+**3-2. CA 등록 (ES 8.5~8.7만):** 이 파일에 있는 CA가 발급한 인증서를 ES가 신뢰합니다. ES 8.8 이상은 pairing 화면에서 올립니다. 서치 헤드 클러스터는 Deployer로 배포하세요.
 
 ```bash
 D=/opt/splunk/etc/apps/missioncontrol/certificates
@@ -60,7 +77,7 @@ cat /tmp/soar-ca.pem | sudo tee -a $D/soar_cert_bundle.pem >/dev/null
 sudo chown -R splunk:splunk $D && sudo chmod 644 $D/soar_cert_bundle.pem
 ```
 
-**연결 확인:** pairing 화면에 넣을 주소를 그대로 쓰세요.
+**3-3. 연결 확인:** pairing 화면에 넣을 주소를 그대로 쓰세요.
 
 ```bash
 # ES 서버에서: {"count": ... 가 나오면 정상

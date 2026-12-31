@@ -70,16 +70,39 @@ cd /opt/soar-setup/splunk-soar
 
 > **RHEL 9.6은 Splunk 공식 지원 버전이 아닙니다.** 장애 시 지원을 받지 못할 수 있고, `glibc`를 9.7용으로 올려야 하므로 서버 소유자의 승인이 필요합니다. 가능하면 9.6 서버 위에 RHEL 9.8 가상머신을 만들어 설치하세요.
 
-**3-1. 번들 만들기** (인터넷이 되는 RHEL 9 서버)
+| 스크립트 | 실행하는 곳 | 하는 일 |
+|---|---|---|
+| `build-bundle.sh` | 인터넷이 되는 RHEL 9 서버 | 필수 패키지를 받아 번들 생성 |
+| `install-offline.sh` | 폐쇄망 서버 | 번들 설치. 번들 안에 자동으로 포함됨 |
+
+**3-1. 번들 만들기** (인터넷이 되는 RHEL 9 서버. AWS의 RHEL 9.8 서버도 가능)
 
 ```bash
-cd offline-kit
-sudo ./build-bundle.sh --target 9.6
+cd ~
+curl -fsSL https://github.com/yoonki0704/Splunk/archive/refs/heads/main.tar.gz | tar -xz
+cd Splunk-main/*SOAR*/offline-kit
+sudo ./build-bundle.sh --target 9.6 --out /home/ec2-user/soar-offline-el9.6
+```
+
+`/home/ec2-user`에 `soar-offline-el9.6.tar`(약 120MB)와 `.sha256` 파일이 생깁니다. Mac으로 내려받습니다.
+
+```bash
+scp -i ~/.ssh/<키파일>.pem "ec2-user@<서버 공인 IP>:soar-offline-el9.6.tar*" ~/Downloads/
 ```
 
 시험에 쓴 번들은 Rocky Linux RPM으로 만들었습니다. Red Hat 저장소와 DVD로 만드는 방법은 아직 시험하지 못했습니다.
 
-**3-2. 반입과 설치:** 번들(`.tar`, `.sha256`), SOAR 설치 파일, 라이선스를 반입하고 [offline-kit 설명서](offline-kit/README.md)를 따릅니다. 번들 안에도 같은 문서가 있습니다.
+**3-2. 반입과 설치** (폐쇄망 서버, root): 번들 파일 2개, SOAR 설치 파일, 라이선스를 반입합니다. **서버를 백업한 뒤** 필수 패키지를 설치하세요.
+
+```bash
+sha256sum -c soar-offline-el9.6.tar.sha256
+tar -xf soar-offline-el9.6.tar && cd soar-offline-el9.6
+./install-offline.sh --check --with-glibc   # 바뀔 내용만 확인
+./install-offline.sh --with-glibc           # 설치
+reboot
+```
+
+`--check` 결과에서 삭제되는 패키지는 `libcurl-minimal`뿐이어야 합니다. SOAR 설치는 [offline-kit 설명서](offline-kit/README.md)의 3번부터 이어서 합니다. 번들 안에도 같은 문서가 있습니다.
 
 **3-3. 리허설:** 운영 서버에 적용하기 전에 인터넷을 막은 RHEL 9.6 서버에서 설치, 재부팅, pairing, 플레이북 실행까지 해 보세요. 9.8 테스트로는 이 과정을 검증할 수 없습니다.
 
