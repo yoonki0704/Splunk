@@ -1,0 +1,30 @@
+# SOAR 8.8.1 설치 프로그램이 RHEL 9에서 요구하는 패키지
+cronie
+bind-utils
+c-ares
+chrony
+fontconfig
+gnutls
+libevent
+libicu
+libxml2
+libxslt
+mailcap
+net-tools
+perl-libs
+rsync
+xmlsec1
+xmlsec1-openssl
+zip
+policycoreutils-python-utils
+jq
+libzstd
+compat-openssl11
+initscripts
+libcurl
+
+# soar-prepare-system이 설정하는 서비스와 압축 해제 도구
+firewalld
+sysstat
+tar
+gzip
