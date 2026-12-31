@@ -130,8 +130,8 @@ for d in rpms glibc; do
     [ ! -d "$OUT/$d" ] || createrepo_c -q "$OUT/$d"
 done
 
-cp "$HERE"/{install-offline.sh,packages.txt,README.md} "$OUT/"
-chmod +x "$OUT/install-offline.sh"
+cp "$HERE"/{install-offline.sh,check-soar.sh,packages.txt,README.md} "$OUT/"
+chmod +x "$OUT"/{install-offline,check-soar}.sh
 echo "$TARGET" > "$OUT/TARGET"
 if [ -n "$SOAR_TGZ" ]; then
     mkdir -p "$OUT/soar"

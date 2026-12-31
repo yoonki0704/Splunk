@@ -1,4 +1,4 @@
-# SOAR 8.8.1 설치 프로그램이 RHEL 9에서 요구하는 패키지
+# SOAR 설치 프로그램이 RHEL 9에서 요구하는 패키지
 cronie
 bind-utils
 c-ares
