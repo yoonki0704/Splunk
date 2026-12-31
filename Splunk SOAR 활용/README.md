@@ -5,7 +5,7 @@ Splunk SOAR 8.8.1(On-premises)를 설치하고 Splunk Enterprise Security(ES)와
 | 순서 | 문서 | 내용 |
 |---|---|---|
 | 1 | [설치 가이드](SOAR_Installation_Guide.md) | AWS 테스트(RHEL 9.8), 폐쇄망(RHEL 9.6) |
-| 2 | [ES 연동 가이드](SOAR_ES_Pairing_Guide.md) | 인증서, pairing, 로그인, 첫 플레이북, 문제 해결 |
+| 2 | [ES 연동 가이드](SOAR_ES_Pairing_Guide.md) | 인증서를 만들어 ES에 등록, pairing, 로그인, 첫 플레이북, 문제 해결 |
 
 | 폴더 | 내용 |
 |---|---|
