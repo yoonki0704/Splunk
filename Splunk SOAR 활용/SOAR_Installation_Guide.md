@@ -92,7 +92,7 @@ scp -i ~/.ssh/<키파일>.pem "ec2-user@<서버 공인 IP>:soar-offline-el9.6.ta
 
 시험에 쓴 번들은 Rocky Linux RPM으로 만들었습니다. Red Hat 저장소와 DVD로 만드는 방법은 아직 시험하지 못했습니다.
 
-**3-2. 반입과 설치** (폐쇄망 서버, root): 번들 파일 2개, SOAR 설치 파일, 라이선스를 반입하고 필수 패키지를 설치합니다.
+**3-2. 반입과 설치** (폐쇄망 서버, root): 번들 파일 2개, SOAR 설치 파일, 라이선스를 반입합니다. **서버를 백업한 뒤** 필수 패키지를 설치하세요.
 
 ```bash
 sha256sum -c soar-offline-el9.6.tar.sha256
@@ -102,7 +102,7 @@ tar -xf soar-offline-el9.6.tar && cd soar-offline-el9.6
 reboot
 ```
 
-SOAR 설치는 [offline-kit 설명서](offline-kit/README.md)의 3번부터 이어서 합니다. 번들 안에도 같은 문서가 있습니다.
+`--check` 결과에서 삭제되는 패키지는 `libcurl-minimal`뿐이어야 합니다. SOAR 설치는 [offline-kit 설명서](offline-kit/README.md)의 3번부터 이어서 합니다. 번들 안에도 같은 문서가 있습니다.
 
 **3-3. 리허설:** 운영 서버에 적용하기 전에 인터넷을 막은 RHEL 9.6 서버에서 설치, 재부팅, pairing, 플레이북 실행까지 해 보세요. 9.8 테스트로는 이 과정을 검증할 수 없습니다.
 
